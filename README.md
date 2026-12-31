@@ -1,57 +1,61 @@
 # VCSploit
 
-**Atari VCS browser diagnostics — v0.1.0**
+**Atari VCS browser security diagnostics — v0.1.1**
 
-VCSploit is an experimental, browser-only research page for collecting basic browser capability information from the Atari VCS Chrome environment.
+VCSploit is a browser-only research page for recording browser capabilities and selected security controls in the Atari VCS Chrome environment.
 
-## Current build
+## v0.1.1 test coverage
 
-The static site is `index.html`. It runs the following checks locally in the browser:
+- JavaScript execution and a tiny in-memory WebAssembly compile/execute test
+- Temporary Blob-backed Web Worker round trip
+- Service Worker API availability (does not register a worker)
+- Web Crypto, Fetch, and Streams API availability
+- WebGL/WebGL2 context creation and renderer information where exposed
+- WebGPU API and adapter availability (does not request a GPU device)
+- Secure-context, cross-origin isolation, and SharedArrayBuffer status
+- Content Security Policy meta-element presence
+- Same-origin HEAD inspection of selected response security headers
+- Temporary localStorage/sessionStorage write-read-delete checks
+- IndexedDB and Cache API availability (does not create a database/cache)
+- Storage estimate, File System Access API availability
+- WebSocket, WebRTC, WebTransport, and media-device API availability (no connections or device access)
+- Permissions API and browser-reported states for geolocation, notifications, camera, and microphone (queries only; no prompts)
+- User agent, platform, display, timing, concurrency, and device-memory hints
 
-- JavaScript execution
-- WebAssembly compile + execute test (a tiny in-memory module that returns `42`)
-- WebGL context availability
-- WebGPU API presence (without requesting a GPU device)
-- Secure-context status
-- SharedArrayBuffer and cross-origin isolation availability
-- Browser user-agent, platform, language, and online status
+## Deploy
 
-No external JavaScript libraries, analytics, remote scripts, or third-party services are used.
+GitHub Pages should publish from **main / root**.
 
-## Deploy with GitHub Pages
+Expected URL: https://kaidevious.github.io/VCSploit/
 
-1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select branch **main** and folder **/(root)**, then save.
-4. Wait for the Pages deployment to finish.
+## Run on the Atari VCS
 
-Expected site URL: https://kaidevious.github.io/VCSploit/
+1. Open the published URL in Chrome.
+2. Let the tests finish, or select **Run all diagnostics**.
+3. Select **Copy report** if clipboard access works; otherwise copy or transcribe the visible report.
+4. Share the report for interpretation.
 
-If the repository's Pages settings are already configured, the site should publish from the latest commit automatically.
+## Safety and interpretation
 
-## Atari VCS test procedure
+This is a diagnostic suite, **not an exploit or jailbreak**.
 
-1. Open the published site in Chrome on the Atari VCS.
-2. Let the diagnostics run automatically, or select **Run diagnostics**.
-3. Record the PASS / AVAILABLE / NOT PRESENT results.
-4. Select **Copy report** if clipboard access is available. Otherwise, report the visible results manually.
+- JavaScript, WebAssembly, and Web Workers run within browser security boundaries.
+- API presence or a successful test does not demonstrate a vulnerability, sandbox escape, native code execution, root access, or console compromise.
+- The suite does not probe localhost, private-network hosts, ports, or unrelated origins.
+- It does not open WebSocket/WebRTC/WebTransport connections, access cameras/microphones, trigger permission prompts, register service workers, create IndexedDB databases/caches, download files, or execute native code.
+- Storage tests use a temporary key and remove it immediately.
+- The WebGPU test may request an adapter for capability reporting, but does not request a GPU device or submit work.
+- The response-header test makes one same-origin HEAD request to this page only.
+- Browser-reported version, hardware, and renderer values may be reduced, masked, or unavailable.
 
-## Safety and limitations
-
-This is a diagnostic page, **not an exploit or jailbreak**.
-
-- JavaScript and WebAssembly execute inside Chrome's renderer sandbox.
-- A successful WebAssembly test does not imply native Linux code execution.
-- This page does not scan localhost, private-network hosts, or ports.
-- It does not attempt a sandbox escape, privilege escalation, persistence, or firmware modification.
-- It does not download or execute files.
-- Browser-reported user-agent and platform values can be reduced or altered by Chrome.
-
-Any future vulnerability research should use a reproducible, version-specific vulnerability affecting the exact installed browser build and should avoid destructive changes to the console.
+A browser diagnostic cannot establish that an exploit exists. Any future vulnerability investigation needs a reproducible, version-specific issue affecting the exact installed browser build and must remain authorized and non-destructive.
 
 ## Version history
 
+### 0.1.1
+- Expanded runtime, worker, graphics, security-header, storage, permission, and communication API diagnostics.
+- Added WebGPU adapter availability check without requesting a device.
+- Added local text report generation and copy support.
+
 ### 0.1.0
-- Initial responsive diagnostic page.
-- Added JavaScript, WebAssembly, WebGL, WebGPU, secure-context, and shared-memory checks.
-- Added local text report and copy action.
+- Initial browser diagnostics for JavaScript, WebAssembly, WebGL, WebGPU API presence, secure context, and cross-origin isolation.
