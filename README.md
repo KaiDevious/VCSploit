@@ -69,10 +69,5 @@ A browser diagnostic cannot establish that an exploit exists. Any future vulnera
 - Added WebGPU adapter availability check without requesting a device.
 - Added local text report generation and copy support.
 
-### 0.1.1
-- Expanded runtime, worker, graphics, security-header, storage, permission, and communication API diagnostics.
-- Added WebGPU adapter availability check without requesting a device.
-- Added local text report generation and copy support.
-
 ### 0.1.0
 - Initial browser diagnostics for JavaScript, WebAssembly, WebGL, WebGPU API presence, secure context, and cross-origin isolation.
