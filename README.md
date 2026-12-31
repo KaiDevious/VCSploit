@@ -1,8 +1,20 @@
 # VCSploit
 
-**Atari VCS browser security diagnostics — v0.1.3**
+**Atari VCS browser security diagnostics — v0.1.4**
 
 VCSploit is a browser-only research page for recording browser capabilities and selected security controls in the Atari VCS Chrome environment.
+
+## v0.1.4 test coverage
+
+- Same-page MessageChannel structured-clone round trip
+- Structured-clone ArrayBuffer transfer and ownership verification
+- Web Crypto SHA-256 digest operation on a fixed local test string
+- Temporary Blob URL fetch and content verification, with URL revocation
+- Sandboxed iframe origin-boundary check using an opaque-origin frame; the frame is removed immediately
+- Permissions Policy introspection where the browser exposes the API (no permission requests)
+- Same-page synthetic DOM event dispatch
+
+These checks exercise normal browser isolation and API behavior. They are not exploit attempts and do not test for or bypass Chrome sandbox vulnerabilities.
 
 ## v0.1.3 test coverage
 
@@ -60,6 +72,9 @@ This is a diagnostic suite, **not an exploit or jailbreak**.
 A browser diagnostic cannot establish that an exploit exists. Any future vulnerability investigation needs a reproducible, version-specific issue affecting the exact installed browser build and must remain authorized and non-destructive.
 
 ## Version history
+
+### 0.1.4
+- Added bounded same-page messaging, structured-clone transfer, Web Crypto, Blob URL, sandboxed iframe, Permissions Policy, and DOM event tests.
 
 ### 0.1.3
 - Added WebGL extension enumeration and a minimal shader compile/link test.
