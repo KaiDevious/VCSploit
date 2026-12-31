@@ -58,6 +58,17 @@ A browser diagnostic cannot establish that an exploit exists. Any future vulnera
 
 ## Version history
 
+### 0.1.2
+- Added WebGL capability-limit reporting.
+- Added browser version and optional User-Agent Client Hints reporting.
+- Added optional JavaScript heap and network-connection hints.
+- Added a manual evidence field for Chrome internal diagnostic pages. The page cannot inspect Chrome processes, Linux namespaces, seccomp, or Yama directly.
+
+### 0.1.1
+- Expanded runtime, worker, graphics, security-header, storage, permission, and communication API diagnostics.
+- Added WebGPU adapter availability check without requesting a device.
+- Added local text report generation and copy support.
+
 ### 0.1.1
 - Expanded runtime, worker, graphics, security-header, storage, permission, and communication API diagnostics.
 - Added WebGPU adapter availability check without requesting a device.
