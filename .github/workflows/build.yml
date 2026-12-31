@@ -28,6 +28,9 @@ jobs:
           repository: atari-vcs/bundle-gen
           path: tools/bundle-gen
 
+      - name: Prepare build script
+        run: chmod +x build.sh
+
       - name: Build Atari bundle
         run: |
           mkdir -p build
