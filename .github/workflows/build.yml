@@ -1,0 +1,43 @@
+name: Build Atari VCS bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'vcsploit.yaml'
+      - 'version.txt'
+      - 'build.sh'
+      - 'src/**'
+      - 'res/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out VCSploit
+        uses: actions/checkout@v4
+
+      - name: Check out Atari bundle-gen
+        uses: actions/checkout@v4
+        with:
+          repository: atari-vcs/bundle-gen
+          path: tools/bundle-gen
+
+      - name: Build Atari bundle
+        run: |
+          mkdir -p build
+          cd build
+          bash ../tools/bundle-gen/make-bundle.sh ../vcsploit.yaml
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: vcsploit-0.1.0-bundle
+          path: build/*.bundle
+          if-no-files-found: error
+          retention-days: 14
