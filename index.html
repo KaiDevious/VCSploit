@@ -86,6 +86,7 @@ async function run(){
  rows.push(["WebGPU",("gpu" in navigator)?result("API PRESENT","info","navigator.gpu exists; no adapter/device was requested."):result("NOT PRESENT","warn","navigator.gpu is not exposed.")]);
  rows.push(["Secure context",window.isSecureContext?result("YES","pass","This page is considered a secure context."):result("NO","warn","This page is not considered a secure context.")]);
  rows.push(["Shared memory",typeof SharedArrayBuffer!=="undefined"?result("AVAILABLE","info","SharedArrayBuffer is exposed."):result("NOT AVAILABLE","warn","SharedArrayBuffer is not exposed.")]);
+ rows.push(["Cross-origin isolation",window.crossOriginIsolated?result("ISOLATED","info","crossOriginIsolated is true."):result("NOT ISOLATED","warn","crossOriginIsolated is false.")]);
  const ua=navigator.userAgent||"Unavailable";
  const platform=navigator.userAgentData&&navigator.userAgentData.platform?navigator.userAgentData.platform:(navigator.platform||"Not reported");
  const lang=navigator.language||"Not reported";
