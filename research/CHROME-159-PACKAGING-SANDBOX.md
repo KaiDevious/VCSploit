@@ -72,3 +72,23 @@ Because the user's preferred workflow is browser-only on the VCS, no terminal-on
 - Collabora, Atari VCS Debian/Apertis OS and Chrome collaboration, April 11, 2024: https://www.collabora.com/news-and-blog/news-and-events/blast-from-the-past-at-embedded-world-atari-plays-for-linux.html
 - Chromium Linux Sandbox documentation: https://github.com/chromium/chromium/blob/main/sandbox/linux/README.md
 - Flathub Chrome manifest (upstream package reference, not proof of Atari package identity): https://github.com/flathub/com.google.Chrome/blob/master/com.google.Chrome.yaml
+
+
+## 6. Process-role interpretation of the GPU sandbox result
+
+Chromium's architecture documentation explicitly describes the GPU process as a separate service that accesses platform graphics APIs on behalf of the renderer. The renderer is intentionally more restricted; the GPU process runs with a less restrictive sandbox policy because it needs graphics-system access. The GPU process accepts serialized graphics commands from renderer-side clients.
+
+This provides an architectural explanation for why a GPU-process diagnostic can show a weaker or absent sandbox while the renderer remains sandboxed. It does not prove the exact Atari build's policy or eliminate GPU-process attack surface. The older Chromium GPU architecture document is explanatory background; the actual Atari process state still needs to be read from the device's own diagnostics.
+
+Chromium's multi-process documentation also identifies separate browser, renderer, network, GPU, and utility process roles. A sandbox table should therefore be interpreted per process and per sandbox layer, not as a single on/off property for the entire browser.
+
+## 7. Apertis release-version caution
+
+Collabora confirms that Apertis infrastructure was used in the Atari VCS OS build. A separate Collabora post describes Apertis v2024 as Debian Bookworm-based, with a Linux 6.6-based kernel. The operator's VCS diagnostic reports Linux 5.10.0-8-amd64.
+
+These facts do **not** establish that the console is running Apertis v2024. The kernel-version difference is a reason not to assign that release based solely on the product-family connection. The exact Atari OS/Apertis release remains unverified.
+
+Additional sources:
+- Chromium GPU process architecture: https://www.chromium.org/developers/design-documents/gpu-accelerated-compositing-in-chrome/
+- Chromium multi-process architecture: https://www.chromium.org/developers/design-documents/multi-process-architecture/
+- Collabora, Apertis v2024: https://www.collabora.com/news-and-blog/news-and-events/apertis-v2024-the-new-bookworm-based-release-for-industrial-embedded-devices.html
