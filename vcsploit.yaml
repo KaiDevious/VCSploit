@@ -1,0 +1,14 @@
+Name: "VCSploit Native Test"
+HomebrewID: "VCSploitNativeTest"
+Type: Application
+Exec: bin/vcsploit
+
+Build:
+  VersionFile: version.txt
+  RequiredPackages:
+    - g++
+  BuildCommand: build.sh
+  Executables:
+    - vcsploit
+  Resources:
+    - res/
