@@ -24,7 +24,7 @@ button.primary{background:linear-gradient(110deg,#7c3aed,#5b4acb);border-color:#
 footer{color:var(--muted);font-size:12px;margin-top:26px;border-top:1px solid var(--line);padding-top:15px}.small{font-size:12px;color:var(--muted)}
 </style></head>
 <body><main>
-<header class="top"><div class="brand"><div class="logo" aria-hidden="true">V</div><div><h1>VCS<span>ploit</span></h1><p class="sub">Atari VCS · Browser security diagnostics</p></div></div><div class="pill">RESEARCH BUILD · v0.1.1</div></header>
+<header class="top"><div class="brand"><div class="logo" aria-hidden="true">V</div><div><h1>VCS<span>ploit</span></h1><p class="sub">Atari VCS · Browser security diagnostics</p></div></div><div class="pill">RESEARCH BUILD · v0.1.2</div></header>
 <section class="hero"><h2>Extended capability & security baseline</h2><p>Runs bounded tests inside this page to map browser APIs, isolation, storage, graphics, and selected security controls. Results help identify what to investigate next; they do not identify or prove an exploitable vulnerability.</p><div class="notice"><strong>Safety boundary:</strong> No exploit payloads, sandbox escapes, native commands, localhost/private-network scans, external connections, downloads, persistence, or device changes. JavaScript and WebAssembly remain inside Chrome's security model.</div></section>
 <div class="actions"><button class="primary" id="run">Run all diagnostics</button><button id="copy">Copy report</button></div>
 <h2 class="section">Runtime & execution APIs</h2><section class="grid" id="runtime"></section>
@@ -32,15 +32,17 @@ footer{color:var(--muted);font-size:12px;margin-top:26px;border-top:1px solid va
 <h2 class="section">Isolation & security policy</h2><section class="grid" id="security"></section>
 <h2 class="section">Storage & browser capabilities</h2><section class="grid" id="storage"></section>
 <h2 class="section">Permissions & communication APIs</h2><section class="grid" id="network"></section>
+<h2 class="section">Advanced environment diagnostics</h2><section class="grid" id="advanced"></section>
 <h2 class="section">Environment</h2><section class="grid" id="environment"></section>
-<h2 class="section">Text report</h2><pre class="report" id="report">VCSploit v0.1.1
+<h2 class="section">Manual Chrome diagnostic evidence</h2><section class="card"><p class="detail">A normal webpage cannot read chrome://gpu, chrome://sandbox, Linux namespaces, seccomp filters, or another Chrome process. Open those pages yourself and paste relevant observations below. This field stays in this page only and is included in the copied report; VCSploit does not upload or save it.</p><label for="manualEvidence">Paste chrome://version / chrome://gpu / chrome://sandbox observations (optional)</label><textarea id="manualEvidence" rows="9" style="width:100%;margin-top:8px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#080710;color:var(--text);font:12px/1.5 ui-monospace,monospace" placeholder="Chrome version:\nGPU process sandbox status:\nLayer 1 sandbox / namespaces / seccomp:\nYama ptrace protection:\nGPU process crash count / workarounds:\nOther observations:"></textarea><p class="small">Do not paste account tokens, cookies, private URLs, or other secrets.</p></section>
+<h2 class="section">Text report</h2><pre class="report" id="report">VCSploit v0.1.2
 Diagnostics have not run yet.</pre>
 <footer>VCSploit is a browser-only research diagnostic, not a jailbreak. API presence or successful feature tests do not imply native code execution, a browser vulnerability, a sandbox escape, root access, or console compromise. Permission checks query browser-reported states only and do not request access. GPU adapter inspection does not create a GPU device.</footer>
 </main>
 <script>
 (function(){
 "use strict";
-const ids=["runtime","graphics","security","storage","network","environment"];
+const ids=["runtime","graphics","security","storage","network","environment","advanced"];
 const containers=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const report=document.getElementById("report");let lastReport="";
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -48,7 +50,7 @@ function add(group,name,label,kind,detail){const el=document.createElement("arti
 function yes(v,yesText,noText){return v?["AVAILABLE","pass",yesText]:["NOT AVAILABLE","warn",noText];}
 async function run(){
 ids.forEach(id=>containers[id].replaceChildren());
-const lines=["VCSploit v0.1.1","Atari VCS browser security diagnostics","Run: "+new Date().toISOString()];
+const lines=["VCSploit v0.1.2","Atari VCS browser security diagnostics","Run: "+new Date().toISOString()];
 const put=(g,n,l,k,d)=>lines.push(add(g,n,l,k,d));
 put("runtime","JavaScript","PASS","pass","Page script executed successfully.");
 try{const bytes=new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,7,5,1,1,102,0,0,10,6,1,4,0,65,42,11]);const m=await WebAssembly.compile(bytes);const i=await WebAssembly.instantiate(m);put("runtime","WebAssembly",i.exports.f()===42?"PASS":"UNEXPECTED",i.exports.f()===42?"pass":"warn","In-memory module result: "+i.exports.f()+".");}catch(e){put("runtime","WebAssembly","ERROR","fail",e.name+": "+e.message);}
@@ -60,6 +62,7 @@ put("runtime","Fetch & Streams",...yes(typeof fetch==="function"&&typeof Readabl
 let gl=null;try{const c=document.createElement("canvas");gl=c.getContext("webgl2")||c.getContext("webgl");}catch(e){}
 put("graphics","WebGL",gl?"AVAILABLE":"UNAVAILABLE",gl?"pass":"warn",gl?"Graphics context created ("+(gl instanceof WebGL2RenderingContext?"WebGL 2":"WebGL 1") +").":"No WebGL context could be created.");
 if(gl){try{const ext=gl.getExtension("WEBGL_debug_renderer_info");const vendor=ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR);const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);put("graphics","Graphics renderer","REPORTED","info","Vendor: "+vendor+" · Renderer: "+renderer+" (may be generic or privacy-masked).");}catch(e){put("graphics","Graphics renderer","RESTRICTED","warn","Renderer details unavailable: "+e.message);}}
+if(gl){try{const p=gl.getParameter(gl.MAX_TEXTURE_SIZE),v=gl.getParameter(gl.MAX_VIEWPORT_DIMS),rb=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),ext=gl.getSupportedExtensions()||[];put("graphics","WebGL limits","REPORTED","info","Max texture: "+p+" · Max viewport: "+Array.from(v).join("×")+" · Max renderbuffer: "+rb+" · Extensions exposed: "+ext.length+".");}catch(e){put("graphics","WebGL limits","RESTRICTED","warn",e.name+": "+e.message);}}
 put("graphics","WebGPU API",...yes(!!navigator.gpu,"navigator.gpu is exposed.","navigator.gpu is not exposed."));
 if(navigator.gpu&&navigator.gpu.requestAdapter){try{const a=await Promise.race([navigator.gpu.requestAdapter(),new Promise(resolve=>setTimeout(()=>resolve("timeout"),2500))]);if(a==="timeout")put("graphics","WebGPU adapter","TIMEOUT","warn","Adapter request did not finish within 2.5 seconds.");else if(a){const info=a.info||{};put("graphics","WebGPU adapter","AVAILABLE","pass","Adapter returned. Vendor: "+(info.vendor||"not exposed")+" · Architecture: "+(info.architecture||"not exposed")+" · Device: "+(info.device||"not exposed")+". No GPU device was requested.");}else put("graphics","WebGPU adapter","NONE","warn","Browser returned no adapter.");}catch(e){put("graphics","WebGPU adapter","ERROR","warn",e.name+": "+e.message);}}
 put("security","Secure context",window.isSecureContext?"YES":"NO",window.isSecureContext?"pass":"warn","isSecureContext = "+window.isSecureContext+".");
@@ -80,10 +83,16 @@ put("network","Media devices",...yes(!!(navigator.mediaDevices&&navigator.mediaD
 put("network","Permissions API",...yes(!!navigator.permissions,"Permissions query API is exposed.","Permissions API is unavailable."));
 if(navigator.permissions&&navigator.permissions.query){for(const p of ["geolocation","notifications","camera","microphone"]){try{const x=await navigator.permissions.query({name:p});put("network","Permission: "+p,x.state.toUpperCase(),"info","Browser-reported state only; no permission was requested.");}catch(e){put("network","Permission: "+p,"UNSUPPORTED","warn","Permission descriptor unavailable ("+e.name+").");}}}
 put("environment","User agent","REPORTED","info",navigator.userAgent||"Not reported");
+const cm=(navigator.userAgent||"").match(/(?:Chrome|Chromium)\/(\d+(?:\.\d+)*)/);put("advanced","Browser version hint",cm?"REPORTED":"NOT PARSED",cm?"info":"warn",cm?"User-agent version: "+cm[1]+". This may not identify the exact branded browser build.":"No Chrome/Chromium version could be parsed.");
+if(navigator.userAgentData){try{const hi=await navigator.userAgentData.getHighEntropyValues(["fullVersionList","platformVersion","architecture","bitness"]);put("advanced","User-Agent Client Hints","REPORTED","info",JSON.stringify(hi));}catch(e){put("advanced","User-Agent Client Hints","RESTRICTED","warn",e.name+": "+e.message);}}else put("advanced","User-Agent Client Hints","NOT EXPOSED","info","navigator.userAgentData is unavailable.");
+if(performance&&performance.memory){const m=performance.memory;put("advanced","Renderer memory hint","REPORTED","info","Used JS heap: "+m.usedJSHeapSize+" · Total JS heap: "+m.totalJSHeapSize+" · JS heap limit: "+m.jsHeapSizeLimit+" bytes. Approximate JavaScript heap only, not system or GPU memory.");}else put("advanced","Renderer memory hint","NOT EXPOSED","info","performance.memory is unavailable.");
+if(navigator.connection){const c=navigator.connection;put("advanced","Network connection hints","REPORTED","info","Effective type: "+(c.effectiveType||"not exposed")+" · Downlink: "+(c.downlink??"not exposed")+" Mbps · RTT: "+(c.rtt??"not exposed")+" ms · Save-Data: "+(c.saveData??"not exposed")+". Browser estimates only; no network probe.");}else put("advanced","Network connection hints","NOT EXPOSED","info","Network Information API is unavailable.");
+put("advanced","Chrome internal diagnostics","MANUAL ONLY","info","Inspect chrome://version, chrome://gpu, and chrome://sandbox directly. Ordinary webpage JavaScript cannot read those pages or inspect other Chrome processes.");
 put("environment","Platform & language","REPORTED","info","Platform: "+(navigator.userAgentData?.platform||navigator.platform||"not reported")+" · Language: "+(navigator.language||"not reported")+" · Online: "+(navigator.onLine?"yes":"no"));
 put("environment","Screen & display","REPORTED","info","Screen: "+screen.width+"×"+screen.height+" · Color depth: "+screen.colorDepth+" · Device pixel ratio: "+devicePixelRatio);
 put("environment","Browser timing","REPORTED","info","Performance API: "+(performance&&performance.now?"available":"unavailable")+" · Hardware concurrency: "+(navigator.hardwareConcurrency||"not exposed")+" · Device memory: "+(navigator.deviceMemory||"not exposed")+" GB (if exposed).");
-lines.push("","INTERPRETATION","These results describe browser APIs and browser-reported configuration only.","API availability is not evidence of a vulnerability or native execution.","No local-network hosts, ports, or other origins were probed.","GPU adapter request did not request a GPU device.","Permission states were queried without prompting the user.");
+const manual=(document.getElementById("manualEvidence")?.value||"").trim();if(manual)lines.push("","MANUALLY SUPPLIED CHROME DIAGNOSTIC EVIDENCE","Not independently verified by this page:",manual);
+lines.push("","INTERPRETATION","These results describe browser APIs and browser-reported configuration only.","Chrome internal pages, process sandbox states, Linux namespaces, seccomp filters, and Yama settings cannot be read by ordinary webpage JavaScript.","User-Agent version and hardware values may be reduced, masked, or unavailable.","WebGL limits describe the exposed graphics context, not unrestricted GPU access.","API availability is not evidence of a vulnerability or native execution.","No local-network hosts, ports, or other origins were probed.","GPU adapter request did not request a GPU device.","Permission states were queried without prompting the user.");
 lastReport=lines.join("\n");report.textContent=lastReport;
 }
 async function storageTest(name){try{const s=window[name];if(!s)return ["UNAVAILABLE","warn",name+" is not exposed."];const k="vc-sploit-temporary-test";s.setItem(k,"1");const ok=s.getItem(k)==="1";s.removeItem(k);return [ok?"PASS":"FAILED",ok?"pass":"warn",ok?"Temporary write/read/delete succeeded.":"Storage read-back did not match."];}catch(e){return ["BLOCKED","warn",e.name+": "+e.message];}}
