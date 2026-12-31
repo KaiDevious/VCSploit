@@ -33,6 +33,7 @@ footer{color:var(--muted);font-size:12px;margin-top:26px;border-top:1px solid va
 <h2 class="section">Storage & browser capabilities</h2><section class="grid" id="storage"></section>
 <h2 class="section">Permissions & communication APIs</h2><section class="grid" id="network"></section>
 <h2 class="section">Graphics & runtime probes</h2><section class="grid" id="probes"></section>
+<h2 class="section">Browser boundary & isolation probes</h2><section class="grid" id="boundaries"></section>
 <h2 class="section">Advanced environment diagnostics</h2><section class="grid" id="advanced"></section>
 <h2 class="section">Environment</h2><section class="grid" id="environment"></section>
 <h2 class="section">Manual Chrome diagnostic evidence</h2><section class="card"><p class="detail">A normal webpage cannot read chrome://gpu, chrome://sandbox, Linux namespaces, seccomp filters, or another Chrome process. Open those pages yourself and paste relevant observations below. This field stays in this page only and is included in the copied report; VCSploit does not upload or save it.</p><label for="manualEvidence">Paste chrome://version / chrome://gpu / chrome://sandbox observations (optional)</label><textarea id="manualEvidence" rows="9" style="width:100%;margin-top:8px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#080710;color:var(--text);font:12px/1.5 ui-monospace,monospace" placeholder="Chrome version:\nGPU process sandbox status:\nLayer 1 sandbox / namespaces / seccomp:\nYama ptrace protection:\nGPU process crash count / workarounds:\nOther observations:"></textarea><p class="small">Do not paste account tokens, cookies, private URLs, or other secrets.</p></section>
@@ -43,7 +44,7 @@ Diagnostics have not run yet.</pre>
 <script>
 (function(){
 "use strict";
-const ids=["runtime","graphics","security","storage","network","environment","advanced","probes"];
+const ids=["runtime","graphics","security","storage","network","environment","advanced","probes","boundaries"];
 const containers=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const report=document.getElementById("report");let lastReport="";
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -108,6 +109,56 @@ try{
  const ok=previous===1&&before===65536&&after===131072&&new Uint8Array(memory.buffer)[0]===0x5a;
  put("probes","WebAssembly memory","PASS",ok?"pass":"warn","Bounded 1-page memory test, edge-byte read/write, then growth to 2 pages (maximum 4). "+(ok?"Verified.":"Unexpected memory behavior."));
 }catch(e){put("probes","WebAssembly memory","BLOCKED","warn",e.name+": "+e.message);}
+
+ // Same-page structured-clone and MessageChannel test; no network endpoints.
+ try{
+  const channel=new MessageChannel();
+  const result=await Promise.race([new Promise(resolve=>{channel.port1.onmessage=e=>resolve(e.data);channel.port2.postMessage({tag:"vcsploit-message",value:42});}),new Promise(resolve=>setTimeout(()=>resolve(null),1200))]);
+  channel.port1.close();channel.port2.close();
+  put("boundaries","MessageChannel round trip",result&&result.tag==="vcsploit-message"&&result.value===42?"PASS":"FAILED",result&&result.value===42?"pass":"warn",result?"Same-page message channel transferred a structured-clone object.":"MessageChannel did not return the test object.");
+ }catch(e){put("boundaries","MessageChannel round trip","BLOCKED","warn",e.name+": "+e.message);}
+ try{
+  const source=new ArrayBuffer(16);new Uint8Array(source)[0]=0x5a;
+  const cloned=structuredClone({buffer:source,marker:"vcsploit"},{transfer:[source]});
+  const ok=source.byteLength===0&&cloned.buffer.byteLength===16&&new Uint8Array(cloned.buffer)[0]===0x5a&&cloned.marker==="vcsploit";
+  put("boundaries","Structured-clone transfer",ok?"PASS":"FAILED",ok?"pass":"warn",ok?"Transferred a 16-byte ArrayBuffer and verified ownership moved.":"Transfer behavior differed from expectation.");
+ }catch(e){put("boundaries","Structured-clone transfer","BLOCKED","warn",e.name+": "+e.message);}
+ try{
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("VCSploit diagnostic"));
+  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  put("boundaries","Web Crypto SHA-256",digest.byteLength===32?"PASS":"FAILED",digest.byteLength===32?"pass":"warn","SHA-256 digest completed; output length: "+digest.byteLength+" bytes.");
+ }catch(e){put("boundaries","Web Crypto SHA-256","BLOCKED","warn",e.name+": "+e.message);}
+ try{
+  const blob=new Blob(["vcsploit-blob-check"],{type:"text/plain"}),url=URL.createObjectURL(blob);
+  try{const value=await (await fetch(url)).text();put("boundaries","Blob URL fetch",value==="vcsploit-blob-check"?"PASS":"FAILED",value==="vcsploit-blob-check"?"pass":"warn","Fetched and verified a temporary in-memory Blob URL.");}
+  finally{URL.revokeObjectURL(url);}
+ }catch(e){put("boundaries","Blob URL fetch","BLOCKED","warn",e.name+": "+e.message);}
+ try{
+  const iframe=document.createElement("iframe");iframe.setAttribute("sandbox","allow-scripts");iframe.hidden=true;
+  const token="vcsploit-sandbox-frame";
+  const result=await new Promise(resolve=>{
+   const timer=setTimeout(()=>resolve(false),1800);
+   const listener=e=>{if(e.source===iframe.contentWindow&&e.data===token){clearTimeout(timer);window.removeEventListener("message",listener);resolve(e.origin==="null");}};
+   window.addEventListener("message",listener);
+   iframe.srcdoc="<script>parent.postMessage('"+token+"','*')<"+"/script>";
+   document.body.appendChild(iframe);
+  });
+  let isolated=false;try{void iframe.contentWindow.document;isolated=false;}catch(e){isolated=e.name==="SecurityError";}
+  iframe.remove();
+  const ok=result&&isolated;
+  put("boundaries","Sandboxed iframe origin boundary",ok?"PASS":"PARTIAL",ok?"pass":"warn",ok?"Sandboxed script ran with an opaque origin; parent DOM access was denied.": "Sandboxed iframe did not demonstrate both expected checks; inline script policy or browser behavior may affect this test.");
+ }catch(e){put("boundaries","Sandboxed iframe origin boundary","BLOCKED","warn",e.name+": "+e.message);}
+ try{
+  const allowed=typeof document.featurePolicy!=="undefined"||typeof document.permissionsPolicy!=="undefined";
+  let features="API exposed";
+  const fp=document.permissionsPolicy||document.featurePolicy;
+  if(fp&&typeof fp.allowedFeatures==="function")features="Reported feature count: "+fp.allowedFeatures().length;
+  put("boundaries","Permissions Policy introspection",allowed?"AVAILABLE":"NOT EXPOSED",allowed?"info":"warn",allowed?features+". Policy introspection only; no permissions requested.":"Browser does not expose the policy introspection API.");
+ }catch(e){put("boundaries","Permissions Policy introspection","RESTRICTED","warn",e.name+": "+e.message);}
+ try{
+  const ev=new Event("vcsploit-test");let fired=false;const handler=()=>{fired=true;};window.addEventListener("vcsploit-test",handler,{once:true});window.dispatchEvent(ev);
+  put("boundaries","DOM event dispatch",fired?"PASS":"FAILED",fired?"pass":"warn",fired?"Same-page event listener received a synthetic event.":"Synthetic event did not reach its listener.");
+ }catch(e){put("boundaries","DOM event dispatch","BLOCKED","warn",e.name+": "+e.message);}
 
 put("security","Secure context",window.isSecureContext?"YES":"NO",window.isSecureContext?"pass":"warn","isSecureContext = "+window.isSecureContext+".");
 put("security","Cross-origin isolation",crossOriginIsolated?"ISOLATED":"NOT ISOLATED",crossOriginIsolated?"pass":"warn","crossOriginIsolated = "+crossOriginIsolated+".");
