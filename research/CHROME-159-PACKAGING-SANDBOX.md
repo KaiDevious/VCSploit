@@ -92,3 +92,36 @@ Additional sources:
 - Chromium GPU process architecture: https://www.chromium.org/developers/design-documents/gpu-accelerated-compositing-in-chrome/
 - Chromium multi-process architecture: https://www.chromium.org/developers/design-documents/multi-process-architecture/
 - Collabora, Apertis v2024: https://www.collabora.com/news-and-blog/news-and-events/apertis-v2024-the-new-bookworm-based-release-for-industrial-embedded-devices.html
+
+
+## 8. Operator-supplied chrome://version evidence
+
+The operator supplied a chrome://version report from the target VCS. It reports:
+
+- Product: Google Chrome 159.0.8154.112 (Official Build), x86_64.
+- Revision: 320e043c27115e490236803d38a3bac84239eff5-refs/branch-heads/8154@{#3434}.
+- V8: 15.9.128.73.
+- OS: Linux.
+- User agent: Chrome/159.0.0.0 on Linux x86_64.
+- Executable path: /home/games/S9d8oFdW8umLtTUp/chrome/chrome.
+- Profile path: /home/user/.config/google-chrome/Default.
+- Startup URL: https://atarivcs.com.
+
+### Displayed command line
+
+    /home/games/S9d8oFdW8umLtTUp/chrome/chrome --enable-features=WebUIDarkMode --no-default-browser-check --force-dark-mode --autoplay-policy=no-user-gesture-required --start-maximized --ozone-platform=x11 --flag-switches-begin --flag-switches-end https://atarivcs.com
+
+### Interpretation
+
+- The binary identifies itself as an Official Build and reports a concrete Chromium branch-head revision. This is stronger build-identification evidence than the version string alone.
+- The command line explicitly selects the X11 Ozone platform and configures dark mode, startup sizing, autoplay policy, and the initial page.
+- No explicit --no-sandbox switch appears in the displayed command line. This is a useful observation, but it is not proof that all Chrome processes are sandboxed or that no other launch-time configuration affects sandboxing.
+- The executable path is under /home/games/ and the profile is under /home/user/. These paths suggest a vendor-managed browser installation and user profile layout, but do not identify the Debian package, package manager, source repository, or update mechanism.
+- The command line includes no visible --disable-web-security, --disable-site-isolation-trials, or --single-process switch. Absence from this displayed command line is not a complete audit of runtime configuration.
+- The Variations source is reported as variations server (command line or about flags) and the seed type as Safe. Active variation IDs are present. The opaque IDs alone do not reveal which features are enabled.
+
+The paths are recorded only as supplied evidence; no claim is made about their purpose or sensitivity.
+
+## 9. Updated evidence assessment
+
+The chrome://version output narrows the browser build and launch configuration, but does not resolve the exact package identity or downstream patch set. The next safe comparison is to map the reported branch-head revision to public Chromium source/release metadata and compare it with the already reported GPU and sandbox diagnostics. Do not infer process isolation solely from command-line switches.
