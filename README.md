@@ -1,11 +1,14 @@
 # VCSploit
 
-**Atari VCS browser security diagnostics — v0.1.2**
+**Atari VCS browser security diagnostics — v0.1.3**
 
 VCSploit is a browser-only research page for recording browser capabilities and selected security controls in the Atari VCS Chrome environment.
 
-## v0.1.2 test coverage
+## v0.1.3 test coverage
 
+- WebGL supported-extension names and a tiny built-in vertex/fragment shader compile-and-link check
+- Bounded WebAssembly memory test: one 64 KiB page, edge-byte read/write, then growth to two pages (maximum four)
+- Two temporary Web Workers started concurrently and immediately terminated after their responses
 - WebGL capability limits: maximum texture size, viewport dimensions, renderbuffer size, and exposed extension count
 - Browser version parsed from the user-agent string, with User-Agent Client Hints where supported
 - Approximate JavaScript heap information where the non-standard Performance Memory API is exposed
@@ -57,6 +60,11 @@ This is a diagnostic suite, **not an exploit or jailbreak**.
 A browser diagnostic cannot establish that an exploit exists. Any future vulnerability investigation needs a reproducible, version-specific issue affecting the exact installed browser build and must remain authorized and non-destructive.
 
 ## Version history
+
+### 0.1.3
+- Added WebGL extension enumeration and a minimal shader compile/link test.
+- Added a bounded WebAssembly memory read/write/growth check.
+- Added a two-worker concurrency and termination check.
 
 ### 0.1.2
 - Added WebGL capability-limit reporting.
