@@ -1,10 +1,16 @@
 # VCSploit
 
-**Atari VCS browser security diagnostics — v0.1.1**
+**Atari VCS browser security diagnostics — v0.1.2**
 
 VCSploit is a browser-only research page for recording browser capabilities and selected security controls in the Atari VCS Chrome environment.
 
-## v0.1.1 test coverage
+## v0.1.2 test coverage
+
+- WebGL capability limits: maximum texture size, viewport dimensions, renderbuffer size, and exposed extension count
+- Browser version parsed from the user-agent string, with User-Agent Client Hints where supported
+- Approximate JavaScript heap information where the non-standard Performance Memory API is exposed
+- Network Information API estimates where exposed (no network probe)
+- Manual evidence field for operator-supplied `chrome://version`, `chrome://gpu`, and `chrome://sandbox` observations; included in the copied report only and not uploaded or persisted
 
 - JavaScript execution and a tiny in-memory WebAssembly compile/execute test
 - Temporary Blob-backed Web Worker round trip
