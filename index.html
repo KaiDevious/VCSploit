@@ -97,7 +97,7 @@ lastReport=lines.join("\n");report.textContent=lastReport;
 }
 async function storageTest(name){try{const s=window[name];if(!s)return ["UNAVAILABLE","warn",name+" is not exposed."];const k="vc-sploit-temporary-test";s.setItem(k,"1");const ok=s.getItem(k)==="1";s.removeItem(k);return [ok?"PASS":"FAILED",ok?"pass":"warn",ok?"Temporary write/read/delete succeeded.":"Storage read-back did not match."];}catch(e){return ["BLOCKED","warn",e.name+": "+e.message];}}
 document.getElementById("run").addEventListener("click",run);
-document.getElementById("copy").addEventListener("click",async function(){if(!lastReport)await run();try{await navigator.clipboard.writeText(lastReport);this.textContent="Copied";}catch(e){const a=document.createElement("textarea");a.value=lastReport;document.body.appendChild(a);a.select();try{document.execCommand("copy");this.textContent="Copied";}catch(_){this.textContent="Copy unavailable";}a.remove();}setTimeout(()=>this.textContent="Copy report",1600);});
+document.getElementById("copy").addEventListener("click",async function(){await run();try{await navigator.clipboard.writeText(lastReport);this.textContent="Copied";}catch(e){const a=document.createElement("textarea");a.value=lastReport;document.body.appendChild(a);a.select();try{document.execCommand("copy");this.textContent="Copied";}catch(_){this.textContent="Copy unavailable";}a.remove();}setTimeout(()=>this.textContent="Copy report",1600);});
 run().catch(e=>{report.textContent="Diagnostic runner error: "+e.name+": "+e.message;});
 })();
 </script></body></html>
